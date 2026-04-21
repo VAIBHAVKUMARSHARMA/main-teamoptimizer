@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pymongo.errors import PyMongoError
 
 from auth.utils import get_current_user
-from .models import ProjectCreate, ProjectOut, ProjectUpdate, Role
+from .models import ProjectCreate, ProjectOut, ProjectUpdate, Role, TaskCreate, TaskUpdate
 
 router = APIRouter()
 DB_CONNECTION_ERROR = "Database connection failed. Check backend MongoDB configuration."
@@ -288,3 +288,55 @@ async def delete_project(project_id: str, request: Request):
         pass
 
     return {"message": "Project deleted successfully"}
+
+# --- Task Routes ---
+def _parse_task_id(task_id: str) -> ObjectId:
+    if not ObjectId.is_valid(task_id):
+        raise HTTPException(status_code=400, detail="Invalid task id")
+    return ObjectId(task_id)
+
+@router.get("/{project_id}/tasks")
+async def get_project_tasks(project_id: str, request: Request):
+    try:
+        db = request.app.mongodb["project_tasks"]
+        tasks = await db.find({"project_id": project_id}).to_list(1000)
+        for task in tasks:
+            task["id"] = str(task["_id"])
+            del task["_id"]
+        return tasks
+    except PyMongoError as exc:
+        raise HTTPException(status_code=503, detail=DB_CONNECTION_ERROR) from exc
+
+@router.post("/{project_id}/tasks")
+async def create_task(project_id: str, task: TaskCreate, request: Request):
+    db = request.app.mongodb["project_tasks"]
+    task_data = task.model_dump()
+    task_data["project_id"] = project_id
+    task_data["created_at"] = datetime.utcnow()
+    result = await db.insert_one(task_data)
+    task_data["id"] = str(result.inserted_id)
+    return task_data
+
+@router.put("/tasks/{task_id}")
+async def update_task(task_id: str, task: TaskUpdate, request: Request):
+    db = request.app.mongodb["project_tasks"]
+    update_data = {k: v for k, v in task.model_dump(exclude_unset=True).items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No fields to update")
+    
+    result = await db.update_one({"_id": _parse_task_id(task_id)}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Task not found")
+    
+    updated_task = await db.find_one({"_id": _parse_task_id(task_id)})
+    updated_task["id"] = str(updated_task["_id"])
+    del updated_task["_id"]
+    return updated_task
+
+@router.delete("/tasks/{task_id}")
+async def delete_task(task_id: str, request: Request):
+    db = request.app.mongodb["project_tasks"]
+    result = await db.delete_one({"_id": _parse_task_id(task_id)})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return {"message": "Task deleted successfully"}

@@ -61,10 +61,19 @@ class Notification(BaseModel):
     read: bool = False
     created_at: datetime
 
+class Comment(BaseModel):
+    id: Optional[str] = None
+    project_id: str
+    user_id: str
+    user_name: str
+    text: str
+    created_at: Optional[datetime] = None
+
 class CollaborationSummary(BaseModel):
     project_id: str
     feedback_count: int
     average_rating: float
     approval_requests: List[ApprovalRequest]
+    recent_comments: List[Comment]
     unread_notifications: int
     overall_satisfaction: float 

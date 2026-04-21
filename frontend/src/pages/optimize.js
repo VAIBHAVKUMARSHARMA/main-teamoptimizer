@@ -238,7 +238,6 @@ export default function Optimize() {
                           </Badge>
                         </HStack>
                         <Text fontSize="xs" color="blue.700" mt={1}>
-                          Optimization now matches employees by required skills first, and only uses the role title as a fallback when no skills are listed.
                         </Text>
                       </VStack>
                       <Button

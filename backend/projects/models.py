@@ -56,4 +56,16 @@ class ProjectOut(BaseModel):
     created_by_user_id: Optional[str] = None
     created_by_name: Optional[str] = None
     created_by_email: Optional[str] = None
-    created_at: Optional[datetime] = None 
+    created_at: Optional[datetime] = None
+
+class TaskCreate(BaseModel):
+    title: str
+    description: Optional[str] = None
+    status: str = "todo"
+    assignee_id: Optional[str] = None
+
+class TaskUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    status: Optional[str] = None
+    assignee_id: Optional[str] = None

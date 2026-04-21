@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Request, Depends
 from .models import (
-    Feedback, ApprovalRequest, Notification, CollaborationSummary,
+    Feedback, ApprovalRequest, Notification, CollaborationSummary, Comment,
     FeedbackType, ApprovalStatus, NotificationType
 )
 from datetime import datetime
@@ -246,4 +246,27 @@ async def create_notification(request: Request, user_id: str, notification_type:
         "_id": ObjectId()
     }
     
-    await db.insert_one(notification) 
+    await db.insert_one(notification)
+
+# Comments/Message Board Endpoints
+@router.post("/comments", response_model=Comment)
+async def create_comment(comment: Comment, request: Request):
+    """Post a new comment/message to a project board"""
+    db = request.app.mongodb["comments"]
+    comment_dict = comment.dict()
+    comment_dict["created_at"] = datetime.utcnow()
+    comment_dict["_id"] = ObjectId()
+    
+    result = await db.insert_one(comment_dict)
+    comment_dict["id"] = str(result.inserted_id)
+    return Comment(**comment_dict)
+
+@router.get("/comments/{project_id}", response_model=List[Comment])
+async def get_project_comments(project_id: str, request: Request):
+    """Get all comments/messages for a project"""
+    db = request.app.mongodb["comments"]
+    comments = await db.find({"project_id": project_id}).sort("created_at", -1).to_list(1000)
+    for comment in comments:
+        comment["id"] = str(comment["_id"])
+        del comment["_id"]
+    return [Comment(**comment) for comment in comments]

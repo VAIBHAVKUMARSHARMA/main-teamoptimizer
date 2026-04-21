@@ -10,6 +10,7 @@ import {
   FiUsers, FiPlus, FiEdit, FiTrash2, FiSearch, FiFilter, FiUser, FiMail, 
   FiBriefcase, FiMapPin, FiStar, FiTrendingUp 
 } from 'react-icons/fi';
+import { useLocation } from 'react-router-dom';
 import API_URL from '../config';
 
 export default function Employees() {
@@ -20,10 +21,20 @@ export default function Employees() {
   const [filterDepartment, setFilterDepartment] = useState('');
   const { isOpen, onOpen, onClose } = useDisclosure();
   const toast = useToast();
+  const location = useLocation();
 
   useEffect(() => {
     fetchEmployees();
   }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('add_me') === 'true') {
+      setEditingEmployee(null);
+      onOpen();
+      window.history.replaceState({}, '', '/employees');
+    }
+  }, [location.search, onOpen]);
 
   const getErrorMessage = async (response, fallbackMessage) => {
     try {
@@ -309,22 +320,33 @@ export default function Employees() {
                         <Td>
                           <HStack>
                             <Box
-                              bg="pueblo.100"
-                              color="pueblo.700"
-                              p={2}
+                              w="40px"
+                              h="40px"
                               borderRadius="full"
-                              fontSize="sm"
+                              bgGradient="linear(to-br, pueblo.400, pueblo.600)"
+                              color="white"
+                              display="flex"
+                              alignItems="center"
+                              justifyContent="center"
                               fontWeight="bold"
+                              fontSize="lg"
+                              shadow="sm"
                             >
-                              {employee.name.split(' ').map(n => n[0]).join('')}
+                              {employee.name.charAt(0)}
                             </Box>
-                            <VStack align="flex-start" spacing={0}>
-                              <Text fontWeight="semibold" color="gray.800">
-                                {employee.name}
-                              </Text>
-                              <Text fontSize="xs" color="gray.500">
-                                ID: {employee.id}
-                              </Text>
+                            <VStack align="start" spacing={0}>
+                              <HStack>
+                                <Text fontWeight="semibold">{employee.name}</Text>
+                                {(employee.skills?.length >= 3) && (
+                                  <Badge colorScheme="purple" variant="solid" fontSize="2xs" px={1.5} borderRadius="full">
+                                    ⭐ Veteran
+                                  </Badge>
+                                )}
+                              </HStack>
+                              <HStack spacing={2}>
+                                <Icon as={FiMail} size="12px" color="gray.400" />
+                                <Text fontSize="xs" color="gray.500">{employee.email}</Text>
+                              </HStack>
                             </VStack>
                           </HStack>
                         </Td>
@@ -343,18 +365,33 @@ export default function Employees() {
                           </HStack>
                         </Td>
                         <Td>
-                          <HStack spacing={1} flexWrap="wrap">
-                            {employee.skills?.slice(0, 3).map((skill, index) => (
-                              <Badge key={index} colorScheme="green" variant="subtle" fontSize="xs">
-                                {skill.name}
-                              </Badge>
+                          <VStack align="start" spacing={2}>
+                            {(employee.skills || []).slice(0, 3).map((skill, i) => (
+                              <Box key={i} w="100%">
+                                <HStack justify="space-between" mb={1}>
+                                  <Text fontSize="xs" fontWeight="bold">{skill.name}</Text>
+                                  <Text fontSize="2xs" color="gray.500">{skill.level}</Text>
+                                </HStack>
+                                <Progress 
+                                  value={
+                                    skill.level === 'advanced' || skill.level === 'expert' ? 100 :
+                                    skill.level === 'intermediate' ? 66 : 33
+                                  } 
+                                  size="xs" 
+                                  colorScheme={
+                                    skill.level === 'advanced' || skill.level === 'expert' ? 'green' :
+                                    skill.level === 'intermediate' ? 'blue' : 'yellow'
+                                  }
+                                  borderRadius="full"
+                                />
+                              </Box>
                             ))}
                             {employee.skills?.length > 3 && (
-                              <Badge colorScheme="gray" variant="subtle" fontSize="xs">
-                                +{employee.skills.length - 3} more
-                              </Badge>
+                              <Text fontSize="xs" color="gray.400" fontStyle="italic">
+                                +{employee.skills.length - 3} more skills
+                              </Text>
                             )}
-                          </HStack>
+                          </VStack>
                         </Td>
                         <Td>
                           <Badge 

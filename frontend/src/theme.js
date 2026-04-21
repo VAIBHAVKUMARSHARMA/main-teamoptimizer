@@ -68,7 +68,7 @@ const theme = extendTheme({
     }
   },
   fonts: {
-    heading: `'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif`,
+    heading: `'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif`,
     body: `'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif`,
   },
   fontSizes: {
@@ -192,13 +192,14 @@ const theme = extendTheme({
       },
       variants: {
         solid: {
-          bg: "pueblo.500",
+          bgGradient: "linear(to-r, pueblo.500, pueblo.600)",
           color: "white",
           _hover: {
-            bg: "pueblo.600",
+            bgGradient: "linear(to-r, pueblo.600, pueblo.700)",
+            boxShadow: "0 8px 20px -6px rgba(255, 111, 11, 0.6)",
           },
           _active: {
-            bg: "pueblo.700",
+            bgGradient: "linear(to-r, pueblo.700, pueblo.800)",
           },
         },
         outline: {
@@ -240,11 +241,12 @@ const theme = extendTheme({
     Card: {
       baseStyle: {
         container: {
-          bg: "white",
+          bg: "rgba(255, 255, 255, 0.8)",
+          backdropFilter: "blur(12px)",
           borderRadius: "xl",
-          boxShadow: "lg",
+          boxShadow: "0 10px 40px -10px rgba(0,0,0,0.08)",
           border: "1px solid",
-          borderColor: "gray.200",
+          borderColor: "whiteAlpha.400",
         },
       },
     },
@@ -312,12 +314,27 @@ const theme = extendTheme({
     global: {
       body: {
         bg: "gray.50",
+        bgGradient: "linear(to-br, gray.50, pueblo.50)",
         color: "gray.900",
         fontFamily: "body",
         lineHeight: "base",
+        minHeight: "100vh",
       },
       "*::placeholder": {
         color: "gray.400",
+      },
+      "::-webkit-scrollbar": {
+        width: "8px",
+      },
+      "::-webkit-scrollbar-track": {
+        background: "transparent",
+      },
+      "::-webkit-scrollbar-thumb": {
+        background: "#CBD5E1",
+        borderRadius: "4px",
+      },
+      "::-webkit-scrollbar-thumb:hover": {
+        background: "#94A3B8",
       },
     },
   },

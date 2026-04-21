@@ -26,6 +26,7 @@ export default function Collaboration() {
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState('');
   const [feedback, setFeedback] = useState([]);
+  const [messages, setMessages] = useState([]);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(false);
   const [currentUser, setCurrentUser] = useState({ id: '1', name: 'Current User' });
@@ -60,16 +61,19 @@ export default function Collaboration() {
   const fetchCollaborationData = async () => {
     setLoading(true);
     try {
-      const [feedbackRes, summaryRes] = await Promise.all([
+      const [feedbackRes, summaryRes, messagesRes] = await Promise.all([
         fetch(`${API_URL}/collaboration/feedback/${selectedProject}`),
-        fetch(`${API_URL}/collaboration/summary/${selectedProject}`)
+        fetch(`${API_URL}/collaboration/summary/${selectedProject}`),
+        fetch(`${API_URL}/collaboration/comments/${selectedProject}`)
       ]);
 
       const feedbackData = await feedbackRes.json();
       const summaryData = await summaryRes.json();
+      const messagesData = await messagesRes.json();
 
       setFeedback(feedbackData);
       setSummary(summaryData);
+      setMessages(messagesData);
     } catch (error) {
       console.error('Error fetching collaboration data:', error);
       toast({
@@ -204,6 +208,7 @@ export default function Collaboration() {
         <Tabs variant="enclosed" colorScheme="pueblo">
           <TabList>
             <Tab>Feedback</Tab>
+            <Tab>Message Board</Tab>
           </TabList>
 
           <TabPanels>
@@ -214,12 +219,81 @@ export default function Collaboration() {
                 loading={loading}
               />
             </TabPanel>
+            <TabPanel>
+              <MessageBoardTab 
+                messages={messages} 
+                selectedProject={selectedProject} 
+                currentUser={currentUser}
+                onMessageAdded={fetchCollaborationData}
+                loading={loading}
+              />
+            </TabPanel>
           </TabPanels>
         </Tabs>
 
         {renderFeedbackModal()}
       </VStack>
     </Box>
+  );
+}
+
+// Message Board Tab Component
+function MessageBoardTab({ messages, selectedProject, currentUser, onMessageAdded, loading }) {
+  const [newMsg, setNewMsg] = useState('');
+  const toast = useToast();
+
+  const handleSend = async () => {
+    if (!newMsg.trim()) return;
+    try {
+      const response = await fetch(`${API_URL}/collaboration/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          project_id: selectedProject,
+          user_id: currentUser.id,
+          user_name: currentUser.name,
+          text: newMsg
+        })
+      });
+      if (response.ok) {
+        setNewMsg('');
+        onMessageAdded();
+      } else {
+        toast({ title: 'Error sending message', status: 'error' });
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  return (
+    <VStack spacing={4} align="stretch">
+      <Card bg="white" shadow="sm">
+        <CardBody>
+          <VStack maxH="400px" overflowY="auto" spacing={4} align="stretch" mb={4} p={2}>
+            {loading ? <Text>Loading...</Text> : messages.length === 0 ? <Text color="gray.500">No messages yet. Start the conversation!</Text> : messages.map(msg => (
+              <Box key={msg.id} bg="gray.50" p={3} borderRadius="md" borderLeft="4px solid" borderLeftColor="pueblo.500">
+                <HStack justify="space-between" mb={1}>
+                  <Text fontWeight="bold" fontSize="sm" color="pueblo.800">{msg.user_name}</Text>
+                  <Text fontSize="xs" color="gray.500">{new Date(msg.created_at).toLocaleString()}</Text>
+                </HStack>
+                <Text fontSize="md">{msg.text}</Text>
+              </Box>
+            ))}
+          </VStack>
+          <Divider mb={4} />
+          <HStack>
+            <Input 
+              placeholder="Type a message..." 
+              value={newMsg} 
+              onChange={e => setNewMsg(e.target.value)}
+              onKeyPress={e => e.key === 'Enter' && handleSend()}
+            />
+            <Button colorScheme="pueblo" onClick={handleSend}>Send</Button>
+          </HStack>
+        </CardBody>
+      </Card>
+    </VStack>
   );
 }
 

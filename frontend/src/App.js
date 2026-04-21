@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ChakraProvider, Box, Flex, Heading, Button, Container, useColorModeValue, Icon } from '@chakra-ui/react';
 import { 
   FiHome, FiUsers, FiBarChart, FiMessageSquare, FiLogIn, FiUserPlus, 
-  FiPlus, FiZap, FiMenu, FiX 
+  FiPlus, FiZap, FiMenu, FiX, FiAward, FiCheckSquare 
 } from 'react-icons/fi';
 import Dashboard from './pages/Dashboard';
 import Employees from './pages/Employees';
@@ -13,7 +13,18 @@ import CreateProject from './pages/CreateProject';
 import Optimize from './pages/optimize';
 import Analytics from './pages/Analytics';
 import Collaboration from './pages/Collaboration';
+import Teams from './pages/Teams';
+import ProjectTasks from './pages/ProjectTasks';
 import theme from './theme';
+import { Global } from '@emotion/react';
+
+const Fonts = () => (
+  <Global
+    styles={`
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+    `}
+  />
+)
 
 function App() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
@@ -23,10 +34,12 @@ function App() {
   const navItems = [
     { name: 'Dashboard', path: '/', icon: FiHome },
     { name: 'Employees', path: '/employees', icon: FiUsers },
+    { name: 'Projects', path: '/create-project', icon: FiPlus },
+    { name: 'Tasks', path: '/tasks', icon: FiCheckSquare },
+    { name: 'Optimize', path: '/optimize', icon: FiZap },
+    { name: 'Teams', path: '/teams', icon: FiAward },
     { name: 'Analytics', path: '/analytics', icon: FiBarChart },
     { name: 'Collaboration', path: '/collaboration', icon: FiMessageSquare },
-    { name: 'Projects', path: '/create-project', icon: FiPlus },
-    { name: 'Optimize', path: '/optimize', icon: FiZap },
   ];
 
   const authItems = [
@@ -36,18 +49,20 @@ function App() {
 
   return (
     <ChakraProvider theme={theme}>
+      <Fonts />
       <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <Box minH="100vh" bg="gray.50">
+        <Box minH="100vh" bgGradient="linear(to-br, gray.50, orange.50)">
           {/* Navigation */}
           <Box 
             as="nav" 
             borderBottom="1px solid" 
-            borderColor={borderColor}
+            borderColor="whiteAlpha.400"
             position="sticky"
             top={0}
             zIndex={10}
-            backdropFilter="blur(10px)"
-            bg="rgba(255, 255, 255, 0.95)"
+            backdropFilter="blur(16px)"
+            bg="rgba(255, 255, 255, 0.75)"
+            boxShadow="sm"
           >
             <Container maxW="7xl">
               <Flex align="center" justify="space-between" py={4}>
@@ -179,7 +194,9 @@ function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/create-project" element={<CreateProject />} />
+              <Route path="/tasks" element={<ProjectTasks />} />
               <Route path="/optimize" element={<Optimize />} />
+              <Route path="/teams" element={<Teams />} />
             </Routes>
           </Container>
         </Box>

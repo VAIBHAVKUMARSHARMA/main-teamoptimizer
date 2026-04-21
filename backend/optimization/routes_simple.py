@@ -552,3 +552,14 @@ async def accept_team(project_id: str, request: Request):
     except Exception as exc:
         # Catch-all to prevent bare 500s without message
         raise HTTPException(status_code=500, detail=f"Unexpected error saving team: {exc}")
+
+@router.get("/teams")
+async def get_all_teams(request: Request):
+    db = request.app.mongodb
+    try:
+        teams = await db["teams"].find().sort("created_at", -1).to_list(1000)
+        for team in teams:
+            team["_id"] = str(team["_id"])
+        return teams
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch teams: {exc}")

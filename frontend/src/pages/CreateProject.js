@@ -38,6 +38,7 @@ import {
   FiStar,
   FiTarget,
   FiUsers,
+  FiTrash2,
 } from 'react-icons/fi';
 
 import API_URL from '../config';
@@ -83,7 +84,7 @@ function getAuthHeaders(token) {
     : {};
 }
 
-function ProjectForm({ formData, setFormData, loading, onSubmit, submitLabel }) {
+function ProjectForm({ formData, setFormData, loading, onSubmit, submitLabel, onDelete, loadingDelete }) {
   const addRole = () => {
     setFormData((prev) => ({
       ...prev,
@@ -379,22 +380,42 @@ function ProjectForm({ formData, setFormData, loading, onSubmit, submitLabel }) 
           </VStack>
         </Box>
 
-        <Button
-          type="submit"
-          colorScheme="pueblo"
-          size="lg"
-          w="full"
-          isLoading={loading}
-          loadingText={submitLabel}
-          rightIcon={<Icon as={FiArrowRight} />}
-          _hover={{
-            transform: 'translateY(-1px)',
-            boxShadow: 'lg',
-          }}
-          transition="all 0.2s"
-        >
-          {submitLabel}
-        </Button>
+        <HStack w="full" spacing={4}>
+          <Button
+            type="submit"
+            colorScheme="pueblo"
+            size="lg"
+            flex={1}
+            isLoading={loading}
+            loadingText={submitLabel}
+            rightIcon={<Icon as={FiArrowRight} />}
+            _hover={{
+              transform: 'translateY(-1px)',
+              boxShadow: 'lg',
+            }}
+            transition="all 0.2s"
+          >
+            {submitLabel}
+          </Button>
+          {onDelete && (
+            <Button
+              colorScheme="red"
+              variant="outline"
+              size="lg"
+              onClick={onDelete}
+              isLoading={loadingDelete}
+              rightIcon={<Icon as={FiTrash2} />}
+              _hover={{
+                bg: "red.50",
+                transform: 'translateY(-1px)',
+                boxShadow: 'lg',
+              }}
+              transition="all 0.2s"
+            >
+              Delete
+            </Button>
+          )}
+        </HStack>
       </VStack>
     </form>
   );
@@ -408,6 +429,7 @@ export default function CreateProject() {
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [loadingCreate, setLoadingCreate] = useState(false);
   const [loadingUpdate, setLoadingUpdate] = useState(false);
+  const [loadingDelete, setLoadingDelete] = useState(false);
   const [loadingProjects, setLoadingProjects] = useState(false);
   const toast = useToast();
 
@@ -602,6 +624,48 @@ export default function CreateProject() {
     }
   };
 
+  const handleDeleteSubmit = async (e) => {
+    if (e) e.preventDefault();
+    if (!isAuthenticated || !selectedProjectId) return;
+    
+    if (!window.confirm('Are you sure you want to delete this project? This cannot be undone.')) {
+      return;
+    }
+
+    setLoadingDelete(true);
+    try {
+      const response = await fetch(`${API_URL}/projects/${selectedProjectId}`, {
+        method: 'DELETE',
+        headers: {
+          ...getAuthHeaders(token),
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(await getErrorMessage(response, 'Failed to delete project'));
+      }
+
+      toast({
+        title: 'Success',
+        description: 'Project deleted successfully.',
+        status: 'success',
+        duration: 3000,
+        isClosable: true,
+      });
+      await fetchMyProjects();
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to delete project',
+        status: 'error',
+        duration: 4000,
+        isClosable: true,
+      });
+    } finally {
+      setLoadingDelete(false);
+    }
+  };
+
   const projectTypes = [
     {
       icon: FiUsers,
@@ -753,6 +817,8 @@ export default function CreateProject() {
                           loading={loadingUpdate}
                           onSubmit={handleUpdateSubmit}
                           submitLabel="Save Changes"
+                          onDelete={handleDeleteSubmit}
+                          loadingDelete={loadingDelete}
                         />
                       </VStack>
                     )}
